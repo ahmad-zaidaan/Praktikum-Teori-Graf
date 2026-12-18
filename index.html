@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knight's Tour — Algorithm Visualizer</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --panel: #ffffff;
+      --border: #d4d4d4;
+      --text: #171717;
+      --muted: #525252;
+      --accent: #171717;
+      --light-sq: #eeeed2;
+      --dark-sq: #769656;
+      --visited: rgba(255, 255, 255, 0.45);
+      --current: #baca44;
+      --candidate: #f6f669;
+      --best-cand: #86efac;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      max-width: 1000px;
+      width: 100%;
+      align-items: flex-start;
+    }
+    .board-wrap {
+      position: relative;
+      width: 480px;
+      height: 480px;
+      border: 2px solid #262626;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+    .cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f172a;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .cell.light { background: var(--light-sq); color: #171717; }
+    .cell.dark { background: var(--dark-sq); color: #171717; }
+    .cell.visited::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--visited);
+      pointer-events: none;
+    }
+    .cell.current { background: var(--current); color: #171717; font-size: 42px; }
+    .cell.candidate { background: var(--candidate); }
+    .cell.best-candidate { background: var(--best-cand); }
+    .cell .coord-rank {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      z-index: 2;
+      opacity: 0.75;
+    }
+    .cell .coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      z-index: 2;
+      opacity: 0.75;
+    }
+    .cell.dark .coord-rank, .cell.dark .coord-file { color: #eeeed2; }
+    .cell.light .coord-rank, .cell.light .coord-file { color: #769656; }
+    .cell .deg {
+      position: absolute;
+      bottom: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #171717;
+      z-index: 2;
+    }
+    svg.overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .panel {
+      flex: 1;
+      min-width: 280px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    p.sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #d4d4d4;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    button.secondary { background: #ffffff; color: var(--text); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    select { background: #ffffff; color: var(--text); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid #d4d4d4; }
+    .log {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #171717;
+      min-height: 90px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+      <svg class="overlay" id="overlay" viewBox="0 0 480 480"></svg>
+    </div>
+
+    <div class="panel">
+      <div>
+        <h1>Knight's Tour Visualizer</h1>
+        <p class="sub">Click any square to set the start position. Watch how <b>Warnsdorff's Rule</b> picks the next square with the fewest onward moves.</p>
+      </div>
+
+      <div class="row">
+        <label for="mode">Tour Type:</label>
+        <select id="mode">
+          <option value="open">Open Tour (Hamiltonian Path)</option>
+          <option value="closed">Closed Tour (Hamiltonian Cycle)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="speed">Speed:</label>
+        <input type="range" id="speed" min="30" max="600" value="220" />
+      </div>
+
+      <div class="controls">
+        <button id="prevBtn" class="secondary">&lt;</button>
+        <button id="playBtn">Play</button>
+        <button id="nextBtn" class="secondary">&gt;</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="swatch" style="background: var(--current)"></span> Current Knight</div>
+        <div class="legend-item"><span class="swatch" style="background: var(--visited)"></span> Visited Square</div>
+        <div class="legend-item"><span class="swatch" style="background: var(--best-cand)"></span> Best Next (Min Degree)</div>
+        <div class="legend-item"><span class="swatch" style="background: var(--candidate)"></span> Other Candidates</div>
+      </div>
+
+      <div class="log" id="log">Click Play or Step to start.</div>
+    </div>
+  </div>
+
+  <script>
+    const N = 8;
+    const MOVES = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+
+    const boardEl = document.getElementById("board");
+    const overlayEl = document.getElementById("overlay");
+    const prevBtn = document.getElementById("prevBtn");
+    const playBtn = document.getElementById("playBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const modeEl = document.getElementById("mode");
+    const speedEl = document.getElementById("speed");
+    const logEl = document.getElementById("log");
+
+    let startPos = [0, 0];
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    function isValid(r, c, visited) {
+      return r >= 0 && r < N && c >= 0 && c < N && !visited[r][c];
+    }
+
+    function countNeighbors(r, c, visited) {
+      let count = 0;
+      for (const [dr, dc] of MOVES) {
+        if (isValid(r + dr, c + dc, visited)) count++;
+      }
+      return count;
+    }
+
+    function solveWithTrace(startR, startC, closed) {
+      const visited = Array.from({ length: N }, () => Array(N).fill(false));
+      const path = [[startR, startC]];
+      visited[startR][startC] = true;
+      const trace = [];
+
+      function getCandidates(r, c) {
+        const cands = [];
+        for (const [dr, dc] of MOVES) {
+          const nr = r + dr, nc = c + dc;
+          if (isValid(nr, nc, visited)) {
+            cands.push({ r: nr, c: nc, deg: countNeighbors(nr, nc, visited) });
+          }
+        }
+        cands.sort((a, b) => a.deg - b.deg);
+        return cands;
+      }
+
+      function backtrack(r, c) {
+        const cands = getCandidates(r, c);
+        trace.push({
+          path: path.map(p => [...p]),
+          candidates: cands,
+          msg: `Step ${path.length}/64 at (${r}, ${c}). ${cands.length} candidate(s).` +
+               (cands.length ? ` Best: (${cands[0].r}, ${cands[0].c}) with degree ${cands[0].deg}.` : "")
+        });
+
+        if (path.length === N * N) {
+          if (!closed) return true;
+          const dr = Math.abs(r - startR), dc = Math.abs(c - startC);
+          return (dr === 1 && dc === 2) || (dr === 2 && dc === 1);
+        }
+
+        for (const cand of cands) {
+          visited[cand.r][cand.c] = true;
+          path.push([cand.r, cand.c]);
+          if (backtrack(cand.r, cand.c)) return true;
+          path.pop();
+          visited[cand.r][cand.c] = false;
+        }
+        return false;
+      }
+
+      backtrack(startR, startC);
+      return trace;
+    }
+
+    function render() {
+      const state = steps[stepIdx];
+      const path = state.path;
+      const current = path[path.length - 1];
+      const visitedMap = new Map();
+      path.forEach(([r, c], i) => visitedMap.set(`${r},${c}`, i + 1));
+
+      const candMap = new Map();
+      state.candidates.forEach((cand, i) => candMap.set(`${cand.r},${cand.c}`, { deg: cand.deg, best: i === 0 }));
+
+      const files = "abcdefgh";
+      boardEl.innerHTML = "";
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
+          const key = `${r},${c}`;
+
+          if (r === current[0] && c === current[1]) {
+            cell.classList.add("current");
+            cell.textContent = "♞";
+          } else if (visitedMap.has(key)) {
+            cell.classList.add("visited");
+            cell.textContent = visitedMap.get(key);
+          } else if (candMap.has(key)) {
+            const info = candMap.get(key);
+            cell.classList.add(info.best ? "best-candidate" : "candidate");
+            const degEl = document.createElement("span");
+            degEl.className = "deg";
+            degEl.textContent = `d=${info.deg}`;
+            cell.appendChild(degEl);
+          }
+
+          if (c === 0) {
+            const rankEl = document.createElement("span");
+            rankEl.className = "coord-rank";
+            rankEl.textContent = N - r;
+            cell.appendChild(rankEl);
+          }
+          if (r === N - 1) {
+            const fileEl = document.createElement("span");
+            fileEl.className = "coord-file";
+            fileEl.textContent = files[c];
+            cell.appendChild(fileEl);
+          }
+
+          cell.addEventListener("click", () => {
+            stopPlay();
+            startPos = [r, c];
+            init();
+          });
+          boardEl.appendChild(cell);
+        }
+      }
+
+      // Draw path lines
+      overlayEl.innerHTML = "";
+      if (path.length > 1) {
+        const pts = path.map(([r, c]) => `${c * 60 + 30},${r * 60 + 30}`).join(" ");
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        poly.setAttribute("points", pts);
+        poly.setAttribute("fill", "none");
+        poly.setAttribute("stroke", "#0f172a");
+        poly.setAttribute("stroke-width", "2.5");
+        poly.setAttribute("stroke-opacity", "0.7");
+        overlayEl.appendChild(poly);
+      }
+
+      // If closed tour finished, draw dashed red line back to start
+      if (modeEl.value === "closed" && path.length === N * N) {
+        const [sr, sc] = path[0];
+        const [er, ec] = path[path.length - 1];
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", ec * 60 + 30);
+        line.setAttribute("y1", er * 60 + 30);
+        line.setAttribute("x2", sc * 60 + 30);
+        line.setAttribute("y2", sr * 60 + 30);
+        line.setAttribute("stroke", "#ef4444");
+        line.setAttribute("stroke-width", "2.5");
+        line.setAttribute("stroke-dasharray", "6,4");
+        overlayEl.appendChild(line);
+      }
+
+      logEl.textContent = state.msg;
+      prevBtn.disabled = stepIdx <= 0;
+      nextBtn.disabled = stepIdx >= steps.length - 1;
+    }
+
+    function stopPlay() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      playBtn.textContent = "Play";
+    }
+
+    function init() {
+      steps = solveWithTrace(startPos[0], startPos[1], modeEl.value === "closed");
+      stepIdx = 0;
+      render();
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (timer) {
+        stopPlay();
+      } else {
+        if (stepIdx >= steps.length - 1) stepIdx = 0;
+        playBtn.textContent = "Pause";
+        timer = setInterval(() => {
+          if (stepIdx < steps.length - 1) {
+            stepIdx++;
+            render();
+          } else {
+            stopPlay();
+          }
+        }, 630 - Number(speedEl.value));
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      stopPlay();
+      if (stepIdx > 0) {
+        stepIdx--;
+        render();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      stopPlay();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        render();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopPlay();
+      stepIdx = 0;
+      render();
+    });
+
+    modeEl.addEventListener("change", () => {
+      stopPlay();
+      init();
+    });
+
+    init();
+  </script>
+</body>
+</html>
