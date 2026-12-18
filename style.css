@@ -46,6 +46,14 @@ body {
   flex-shrink: 0;
 }
 
+.board-wrap.graph-mode {
+  background: #ffffff;
+}
+
+.board-wrap.graph-mode .board {
+  display: none;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);

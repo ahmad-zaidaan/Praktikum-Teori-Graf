@@ -1,12 +1,14 @@
 const N = 8;
 const MOVES = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
 
+const boardWrapEl = document.querySelector(".board-wrap");
 const boardEl = document.getElementById("board");
 const overlayEl = document.getElementById("overlay");
 const prevBtn = document.getElementById("prevBtn");
 const playBtn = document.getElementById("playBtn");
 const nextBtn = document.getElementById("nextBtn");
 const resetBtn = document.getElementById("resetBtn");
+const viewModeEl = document.getElementById("viewMode");
 const modeEl = document.getElementById("mode");
 const speedEl = document.getElementById("speed");
 const logEl = document.getElementById("log");
@@ -87,6 +89,7 @@ function render() {
 
   const files = "abcdefgh";
   boardEl.innerHTML = "";
+  
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const cell = document.createElement("div");
@@ -130,22 +133,48 @@ function render() {
     }
   }
 
+  const isGraph = viewModeEl.value === "graph";
+  boardWrapEl.classList.toggle("graph-mode", isGraph);
+
   overlayEl.innerHTML = "";
+  const ns = "http://www.w3.org/2000/svg";
+
+  if (isGraph) {
+    // Draw all possible knight-move edges in faint gray
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        for (const [dr, dc] of MOVES) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N && (nr > r || (nr === r && nc > c))) {
+            const e = document.createElementNS(ns, "line");
+            e.setAttribute("x1", c * 60 + 30);
+            e.setAttribute("y1", r * 60 + 30);
+            e.setAttribute("x2", nc * 60 + 30);
+            e.setAttribute("y2", nr * 60 + 30);
+            e.setAttribute("stroke", "#e5e5e5");
+            e.setAttribute("stroke-width", "1");
+            overlayEl.appendChild(e);
+          }
+        }
+      }
+    }
+  }
+
   if (path.length > 1) {
     const pts = path.map(([r, c]) => `${c * 60 + 30},${r * 60 + 30}`).join(" ");
-    const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    const poly = document.createElementNS(ns, "polyline");
     poly.setAttribute("points", pts);
     poly.setAttribute("fill", "none");
-    poly.setAttribute("stroke", "#0f172a");
-    poly.setAttribute("stroke-width", "2.5");
-    poly.setAttribute("stroke-opacity", "0.7");
+    poly.setAttribute("stroke", "#171717");
+    poly.setAttribute("stroke-width", isGraph ? "2.5" : "2.5");
+    poly.setAttribute("stroke-opacity", isGraph ? "0.9" : "0.7");
     overlayEl.appendChild(poly);
   }
 
   if (modeEl.value === "closed" && path.length === N * N) {
     const [sr, sc] = path[0];
     const [er, ec] = path[path.length - 1];
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const line = document.createElementNS(ns, "line");
     line.setAttribute("x1", ec * 60 + 30);
     line.setAttribute("y1", er * 60 + 30);
     line.setAttribute("x2", sc * 60 + 30);
@@ -154,6 +183,44 @@ function render() {
     line.setAttribute("stroke-width", "2.5");
     line.setAttribute("stroke-dasharray", "6,4");
     overlayEl.appendChild(line);
+  }
+
+  if (isGraph) {
+    // Draw all 64 vertices as clickable nodes
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const key = `${r},${c}`;
+        const cx = c * 60 + 30;
+        const cy = r * 60 + 30;
+        const circle = document.createElementNS(ns, "circle");
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+
+        let fill = "#ffffff";
+        let stroke = "#a3a3a3";
+        let radius = 8;
+
+        if (r === current[0] && c === current[1]) {
+          fill = "#baca44";
+          stroke = "#171717";
+          radius = 12;
+        } else if (visitedMap.has(key)) {
+          fill = "#171717";
+          stroke = "#171717";
+          radius = 9;
+        } else if (candMap.has(key)) {
+          fill = candMap.get(key).best ? "#86efac" : "#f6f669";
+          stroke = "#171717";
+          radius = 10;
+        }
+
+        circle.setAttribute("r", radius);
+        circle.setAttribute("fill", fill);
+        circle.setAttribute("stroke", stroke);
+        circle.setAttribute("stroke-width", "1.5");
+        overlayEl.appendChild(circle);
+      }
+    }
   }
 
   logEl.textContent = state.msg;
@@ -217,6 +284,10 @@ resetBtn.addEventListener("click", () => {
 modeEl.addEventListener("change", () => {
   stopPlay();
   init();
+});
+
+viewModeEl.addEventListener("change", () => {
+  render();
 });
 
 init();
