@@ -42,8 +42,13 @@ function solveWithTrace(startR, startC, closed) {
 				cands.push({ r: nr, c: nc, deg: countNeighbors(nr, nc, visited) });
 			}
 		}
-		// Warnsdorff's rule: sort by fewest onward moves first
-		cands.sort((a, b) => a.deg - b.deg);
+		// Warnsdorff's rule: sort by fewest onward moves first, tie-break by distance from center
+		cands.sort((a, b) => {
+			if (a.deg !== b.deg) return a.deg - b.deg;
+			const da = Math.abs(a.r - 3.5) + Math.abs(a.c - 3.5);
+			const db = Math.abs(b.r - 3.5) + Math.abs(b.c - 3.5);
+			return db - da;
+		});
 
 		return cands;
 	}

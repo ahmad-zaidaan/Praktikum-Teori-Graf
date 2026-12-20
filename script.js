@@ -153,8 +153,8 @@ function render() {
 
   const files = "abcdefgh";
   boardEl.innerHTML = "";
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < PAPAN; r++) {
+    for (let c = 0; c < PAPAN; c++) {
       const cell = document.createElement("div");
       cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
       const key = `${r},${c}`;
