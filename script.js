@@ -1,6 +1,3 @@
-const PAPAN = 8;
-const MOVES = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-
 const boardEl = document.getElementById("board");
 const overlayEl = document.getElementById("overlay");
 const prevBtn = document.getElementById("prevBtn");
