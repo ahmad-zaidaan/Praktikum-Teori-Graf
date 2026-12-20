@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 
 N = 8
+BUDGET = 20000  # batas simpul pencarian per percobaan
 MOVES = [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)]
 
 
@@ -12,25 +13,29 @@ def count_neighbors(r, c, visited):
     return sum(1 for dr, dc in MOVES if is_valid(r + dr, c + dc, visited))
 
 
-def solve(start_r, start_c, closed=False):
+def _search(start_r, start_c, closed, budget):
+    """Backtracking + Warnsdorff. Berhenti (return None) jika melebihi `budget` simpul."""
     visited = [[False] * N for _ in range(N)]
     path = [(start_r, start_c)]
     visited[start_r][start_c] = True
+    nodes = [0]
 
     def backtrack(r, c):
+        nodes[0] += 1
+        if budget is not None and nodes[0] > budget:
+            return False
         if len(path) == N * N:
             if not closed:
                 return True
-            # For a closed tour, the last square must be a knight's move away from start
+            # Closed tour: kotak terakhir harus berjarak satu langkah kuda dari kotak awal
             return (abs(r - start_r), abs(c - start_c)) in [(1, 2), (2, 1)]
 
-        # Warnsdorff's rule: pick the next square with the fewest onward moves
+        # Aturan Warnsdorff: pilih kotak berikutnya dengan langkah lanjutan paling sedikit
         next_moves = []
         for dr, dc in MOVES:
             nr, nc = r + dr, c + dc
             if is_valid(nr, nc, visited):
                 next_moves.append((count_neighbors(nr, nc, visited), nr, nc))
-
         next_moves.sort()
 
         for _, nr, nc in next_moves:
@@ -40,11 +45,34 @@ def solve(start_r, start_c, closed=False):
                 return True
             path.pop()
             visited[nr][nc] = False
-
         return False
 
-    backtrack(start_r, start_c)
-    return path
+    ok = backtrack(start_r, start_c)
+    return list(path) if ok else None
+
+
+def rotate_cycle(cycle, start):
+    """Siklus Hamilton tidak punya titik awal tetap: putar urutannya agar dimulai dari `start`."""
+    i = cycle.index(start)
+    return cycle[i:] + cycle[:i]
+
+
+def solve(start_r, start_c, closed=False):
+    if not closed:
+        return _search(start_r, start_c, False, None) or [(start_r, start_c)]
+
+    # 1) Coba langsung dari kotak awal dengan batas simpul agar tidak menggantung.
+    path = _search(start_r, start_c, True, BUDGET)
+    if path:
+        return path
+
+    # 2) Cadangan: cari siklus dari kotak lain yang cepat, lalu putar ke kotak awal.
+    for r in range(N):
+        for c in range(N):
+            cycle = _search(r, c, True, BUDGET)
+            if cycle:
+                return rotate_cycle(cycle, (start_r, start_c))
+    return [(start_r, start_c)]
 
 
 def plot_tour(path, closed, filename):
@@ -80,7 +108,10 @@ def plot_tour(path, closed, filename):
 
 
 if __name__ == "__main__":
-    start_r, start_c = 0, 0
+    import sys
+
+    # Pemakaian: python knights_tour.py [baris kolom]   (0-7, default 0 0)
+    start_r, start_c = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) == 3 else (0, 0)
 
     for closed, name in [(False, "open_tour.png"), (True, "closed_tour.png")]:
         path = solve(start_r, start_c, closed=closed)
@@ -93,5 +124,4 @@ if __name__ == "__main__":
             print(" ".join(f"{x:2d}" for x in row))
 
         plot_tour(path, closed, name)
-        print()
-        break
+        print(f"\nGambar disimpan: {name}")
