@@ -1,4 +1,4 @@
-# Tugas Praktikum Teori Graf
+# Tugas Praktikum 2 Teori Graf
 
 ## Identitas Kelompok 4
 
@@ -16,3 +16,12 @@ Jika diinginkan situasi bahwa kuda tsb dapat:
 - Mengakhiri perjalanan pada attacking square (closed tour);
 
 Maka aplikasikan algoritma untuk menyelesaikan masalah di atas ke dalam sebuah program dengan menunjukkan rute perjalanan.
+
+## Komponen Penilaian
+1. Kebenaran algoritma dan output
+2. Fitur yang memudahkan pengguna & meningkatkan fleksibilitas program
+3. Tidak terindikasi plagiarisme dengan kelompok lain
+4. Tugas ini dipresentasikan pada minggu ke 16
+
+## Repository
+https://github.com/ahmad-zaidaan/Praktikum-Teori-Graf
