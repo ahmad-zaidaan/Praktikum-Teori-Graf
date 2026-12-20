@@ -1,4 +1,4 @@
-const N = 8;
+const PAPAN = 8;
 const MOVES = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
 
 const boardEl = document.getElementById("board");
@@ -17,7 +17,7 @@ let stepIdx = 0;
 let timer = null;
 
 function isValid(r, c, visited) {
-  return r >= 0 && r < N && c >= 0 && c < N && !visited[r][c];
+  return r >= 0 && r < PAPAN && c >= 0 && c < PAPAN && !visited[r][c];
 }
 
 function countNeighbors(r, c, visited) {
@@ -49,14 +49,14 @@ function isKnightMove(a, b) {
 
 // Pencarian tanpa jejak (backtracking + Warnsdorff) dengan batas simpul.
 function searchSilent(startR, startC, closed, budget) {
-  const visited = Array.from({ length: N }, () => Array(N).fill(false));
+  const visited = Array.from({ length: PAPAN }, () => Array(PAPAN).fill(false));
   const path = [[startR, startC]];
   visited[startR][startC] = true;
   let nodes = 0;
 
   function backtrack(r, c) {
     if (budget !== null && ++nodes > budget) return false;
-    if (path.length === N * N) return !closed || isKnightMove([r, c], [startR, startC]);
+    if (path.length === PAPAN * PAPAN) return !closed || isKnightMove([r, c], [startR, startC]);
     for (const cand of getCandidates(r, c, visited)) {
       visited[cand.r][cand.c] = true;
       path.push([cand.r, cand.c]);
@@ -78,8 +78,8 @@ function rotateCycle(cycle, start) {
 function findClosedPath(startR, startC) {
   const direct = searchSilent(startR, startC, true, BUDGET);
   if (direct) return direct;
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < PAPAN; r++) {
+    for (let c = 0; c < PAPAN; c++) {
       const cycle = searchSilent(r, c, true, BUDGET);
       if (cycle) return rotateCycle(cycle, [startR, startC]);
     }
@@ -89,7 +89,7 @@ function findClosedPath(startR, startC) {
 
 // Putar ulang sebuah rute lengkap menjadi langkah-langkah animasi.
 function replayTrace(fullPath) {
-  const visited = Array.from({ length: N }, () => Array(N).fill(false));
+  const visited = Array.from({ length: PAPAN }, () => Array(PAPAN).fill(false));
   const trace = [];
   for (let i = 0; i < fullPath.length; i++) {
     const [r, c] = fullPath[i];
@@ -111,7 +111,7 @@ function solveWithTrace(startR, startC, closed) {
     return replayTrace(full || [[startR, startC]]);
   }
 
-  const visited = Array.from({ length: N }, () => Array(N).fill(false));
+  const visited = Array.from({ length: PAPAN }, () => Array(PAPAN).fill(false));
   const path = [[startR, startC]];
   visited[startR][startC] = true;
   const trace = [];
@@ -125,7 +125,7 @@ function solveWithTrace(startR, startC, closed) {
            (cands.length ? ` Best: (${cands[0].r}, ${cands[0].c}) with degree ${cands[0].deg}.` : "")
     });
 
-    if (path.length === N * N) return true;
+    if (path.length === PAPAN * PAPAN) return true;
 
     for (const cand of cands) {
       visited[cand.r][cand.c] = true;
@@ -153,8 +153,8 @@ function render() {
 
   const files = "abcdefgh";
   boardEl.innerHTML = "";
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
+  for (let r = 0; r < PAPAN; r++) {
+    for (let c = 0; c < PAPAN; c++) {
       const cell = document.createElement("div");
       cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
       const key = `${r},${c}`;
@@ -177,10 +177,10 @@ function render() {
       if (c === 0) {
         const rankEl = document.createElement("span");
         rankEl.className = "coord-rank";
-        rankEl.textContent = N - r;
+        rankEl.textContent = PAPAN - r;
         cell.appendChild(rankEl);
       }
-      if (r === N - 1) {
+      if (r === PAPAN - 1) {
         const fileEl = document.createElement("span");
         fileEl.className = "coord-file";
         fileEl.textContent = files[c];
@@ -208,7 +208,7 @@ function render() {
     overlayEl.appendChild(poly);
   }
 
-  if (modeEl.value === "closed" && path.length === N * N) {
+  if (modeEl.value === "closed" && path.length === PAPAN * PAPAN) {
     const [sr, sc] = path[0];
     const [er, ec] = path[path.length - 1];
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");

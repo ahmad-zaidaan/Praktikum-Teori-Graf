@@ -42,34 +42,28 @@ function solveWithTrace(startR, startC, closed) {
 				cands.push({ r: nr, c: nc, deg: countNeighbors(nr, nc, visited) });
 			}
 		}
-		// Warnsdorff's rule: sort by fewest onward moves first
-		cands.sort((a, b) => a.deg - b.deg);
+		// Warnsdorff's rule: sort by fewest onward moves first, tie-break by distance from center
+		cands.sort((a, b) => {
+			if (a.deg !== b.deg) return a.deg - b.deg;
+			const da = Math.abs(a.r - 3.5) + Math.abs(a.c - 3.5);
+			const db = Math.abs(b.r - 3.5) + Math.abs(b.c - 3.5);
+			return db - da;
+		});
 
 		return cands;
 	}
 
 	function backtrack(r, c) {
-		const cands = getCandidates(r, c);
-
-		trace.push({
-			path: path.map((p) => [...p]),
-			candidates: cands,
-			msg:
-				`Step ${path.length}/64 at (${r}, ${c}). ${cands.length} candidate(s).` +
-				(cands.length ? ` Best: (${cands[0].r}, ${cands[0].c}) with degree ${cands[0].deg}.` : ""),
-		});
-
 		if (path.length === PAPAN * PAPAN) {
 			if (!closed) {
 				return true;
 			}
-
 			const dr = Math.abs(r - startR),
 				dc = Math.abs(c - startC);
-
 			return (dr === 1 && dc === 2) || (dr === 2 && dc === 1);
 		}
 
+		const cands = getCandidates(r, c);
 		for (const cand of cands) {
 			visited[cand.r][cand.c] = true;
 			path.push([cand.r, cand.c]);
@@ -86,6 +80,29 @@ function solveWithTrace(startR, startC, closed) {
 	}
 
 	backtrack(startR, startC);
+
+	// Build trace from the winning path
+	const simVisited = Array.from({ length: PAPAN }, () => Array(PAPAN).fill(false));
+	const simPath = [];
+	for (const [r, c] of path) {
+		simVisited[r][c] = true;
+		simPath.push([r, c]);
+		const cands = [];
+		for (const [dr, dc] of MOVES) {
+			const nr = r + dr, nc = c + dc;
+			if (isValid(nr, nc, simVisited)) {
+				cands.push({ r: nr, c: nc, deg: countNeighbors(nr, nc, simVisited) });
+			}
+		}
+		cands.sort((a, b) => a.deg - b.deg);
+		trace.push({
+			path: simPath.map((p) => [...p]),
+			candidates: cands,
+			msg:
+				`Step ${simPath.length}/64 at (${r}, ${c}). ${cands.length} candidate(s).` +
+				(cands.length ? ` Best: (${cands[0].r}, ${cands[0].c}) with degree ${cands[0].deg}.` : ""),
+		});
+	}
 
 	return trace;
 }
